@@ -1,0 +1,1323 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0b10">
+<meta name="description" content="Cole o link de uma transmissão (YouTube, Twitch, Kick ou qualquer site) e receba o link .m3u8 dela, com qualidades, cópia, download e player de teste.">
+<title>Extrator M3U8 — YouTube · Twitch · Kick · qualquer site</title>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
+<style>
+:root{
+  --bg:#0b0b10; --panel:#15151d; --panel2:#1b1b24; --field:#0e0e13;
+  --line:#2a2a34; --line2:#22222b; --text:#f4f4f7; --muted:#a5a5b0; --muted2:#6f6f7a;
+  --red:#ff0033; --twitch:#9146ff; --kick:#53fc18; --accent:#b9a6ff; --green:#3ddc84; --amber:#ffb224;
+  --radius:16px;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{background:#000}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+input,textarea,select{font:inherit}
+::selection{background:rgba(185,166,255,.35)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:920px;margin:0 auto;padding:18px 16px 48px}
+.brand{display:flex;align-items:center;gap:11px;padding:4px 0 18px}
+.brand-mark{width:44px;height:30px;flex:none}
+.brand-name{font-weight:800;font-size:17px;letter-spacing:-.2px}
+.brand-sub{font-size:12px;color:var(--muted2);font-weight:600;letter-spacing:.05em}
+.hero{background:radial-gradient(90% 150% at 15% 0%,#2a1e45 0%,var(--panel) 58%);border:1px solid var(--line);border-radius:var(--radius);padding:22px 18px 18px}
+.hero h1{margin:0 0 6px;font-size:26px;line-height:1.15;letter-spacing:-.5px}
+.hero p{margin:0 0 16px;color:var(--muted);font-size:14px;max-width:62ch}
+.hero p b{color:var(--text)}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.segbtn{height:34px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.03);font-size:13px;font-weight:700;color:var(--muted)}
+.segbtn.active{background:#f4f4f7;color:#0b0b10;border-color:#f4f4f7}
+.field label,.flabel{display:block;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:7px}
+.row{display:flex;gap:8px}
+.input{flex:1;min-width:0;height:50px;padding:0 14px;border-radius:12px;background:#0d0d12;border:1px solid var(--line);color:var(--text);font-size:16px;outline:none}
+.input:focus{border-color:rgba(185,166,255,.6)}
+.input::placeholder{color:#5d5d68}
+textarea.input{height:auto;min-height:110px;padding:12px 14px;resize:vertical;font-size:13px;line-height:1.5;width:100%}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:50px;padding:0 18px;border-radius:12px;background:#f4f4f7;color:#0b0b10;font-weight:800;font-size:15px;white-space:nowrap;border:1px solid transparent;text-decoration:none}
+.btn:hover{background:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.red{background:var(--red);color:#fff}
+.btn.red:hover{background:#ff2b52}
+.btn.ghost{background:rgba(255,255,255,.05);color:var(--text);border-color:var(--line)}
+.btn.ghost:hover{background:rgba(255,255,255,.1)}
+.btn.sm{height:38px;padding:0 13px;border-radius:10px;font-size:13px}
+.btn.xs{height:32px;padding:0 10px;border-radius:9px;font-size:12px}
+.examples{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}
+.chip{height:32px;padding:0 11px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);font-size:12.5px;font-weight:600;color:#d8d8de}
+.chip:hover{border-color:#4a4a58;color:#fff}
+.checkrow{display:flex;gap:10px;align-items:flex-start;margin-top:14px;padding:11px 13px;border:1px solid var(--line2);border-radius:11px;background:rgba(255,255,255,.03);cursor:pointer;font-size:13.5px;color:#dcdce2}
+.checkrow input{accent-color:var(--accent);width:17px;height:17px;margin-top:1px;flex:none;cursor:pointer}
+.checkrow small{display:block;color:var(--muted2);font-size:12px;margin-top:2px;line-height:1.5}
+.status{margin-top:14px;padding:11px 13px;border-radius:11px;background:#0d0d12;border:1px solid var(--line2);font-size:13.5px;color:var(--muted);display:none}
+.status.show{display:flex;gap:9px;align-items:flex-start}
+.status.err{border-color:rgba(255,90,90,.45);color:#ffb3b3;background:rgba(229,9,20,.08)}
+.status.ok{border-color:rgba(61,220,132,.4);color:#c9f5da;background:rgba(61,220,132,.07)}
+.spinner{width:16px;height:16px;flex:none;margin-top:2px;border-radius:50%;border:2px solid rgba(255,255,255,.2);border-top-color:#fff;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+details.logbox{margin-top:14px;border:1px solid var(--line2);border-radius:12px;background:rgba(13,13,18,.7);padding:0 14px}
+details.logbox summary{cursor:pointer;padding:12px 0;font-weight:700;font-size:13.5px}
+.steps{list-style:none;margin:0;padding:0 0 12px;font-size:13px;color:var(--muted)}
+.steps li{display:flex;gap:8px;padding:3px 0;align-items:flex-start}
+.steps .ic{flex:none;width:18px;text-align:center}
+.steps .ok{color:var(--green)} .steps .bad{color:#ff7a7a} .steps .run{color:var(--amber)}
+.sec-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:28px 0 12px;flex-wrap:wrap}
+.sec-head h2{margin:0;font-size:19px;letter-spacing:-.2px}
+.info-card{background:var(--panel);border:1px solid var(--line2);border-radius:14px;padding:15px 16px;margin-top:18px}
+.info-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pf{display:inline-flex;align-items:center;gap:7px;height:26px;padding:0 11px;border-radius:999px;font-size:12px;font-weight:900;color:#fff}
+.pf.youtube{background:var(--red)} .pf.twitch{background:var(--twitch)} .pf.kick{background:var(--kick);color:#0b1206}
+.pf.site{background:#3f3f4a} .pf.direto{background:#0ea5e9}
+.livebadge{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;font-size:11.5px;font-weight:900;letter-spacing:.04em}
+.livebadge.on{background:rgba(255,0,51,.15);color:#ff6b8a;border:1px solid rgba(255,0,51,.5)}
+.livebadge.on::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--red);animation:pulse 1.6s infinite}
+.livebadge.off{background:rgba(255,255,255,.05);color:var(--muted);border:1px solid var(--line)}
+.livebadge.unknown{background:rgba(255,178,36,.1);color:#fcd34d;border:1px solid rgba(255,178,36,.45)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.info-title{font-size:17px;font-weight:800;margin-top:10px;line-height:1.3}
+.info-src{font-size:12px;color:var(--muted2);font-family:ui-monospace,Menlo,Consolas,monospace;word-break:break-all;margin-top:3px}
+.expire-chip{display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:999px;background:rgba(255,178,36,.1);border:1px solid rgba(255,178,36,.4);color:#fcd34d;font-size:11.5px;font-weight:700;margin-top:9px}
+.result-card{background:linear-gradient(180deg,#1a1626,#15151d);border:1px solid rgba(185,166,255,.35);border-radius:14px;padding:15px 16px;margin-top:12px}
+.result-label{font-size:11px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.result-url{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.55;word-break:break-all;background:#0b0b10;border:1px solid var(--line2);border-radius:10px;padding:10px 12px;margin-top:9px;color:#e8e4ff;max-height:118px;overflow:auto}
+.result-note{font-size:12.5px;color:var(--muted);margin-top:9px;line-height:1.55}
+.result-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.warnbox{margin-top:14px;padding:13px 15px;border-radius:12px;background:rgba(255,178,36,.08);border:1px solid rgba(255,178,36,.4);color:#fde68a;font-size:13.5px;line-height:1.6}
+.warnbox b{color:#fff}
+.errbox{margin-top:14px;padding:13px 15px;border-radius:12px;background:rgba(229,9,20,.08);border:1px solid rgba(255,90,90,.45);color:#ffb3b3;font-size:13.5px;line-height:1.6}
+.errbox b{color:#fff}
+.variant-row{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line2);border-radius:11px;padding:10px 12px;margin-top:8px}
+.variant-info{flex:1;min-width:0}
+.variant-info b{font-size:14px}
+.variant-info span{display:block;font-size:11.5px;color:var(--muted2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:ui-monospace,monospace}
+.subhead{font-size:14px;font-weight:800;margin:20px 0 4px}
+.subnote{font-size:12.5px;color:var(--muted);line-height:1.55}
+.other-row{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line2);border-radius:11px;padding:10px 12px;margin-top:8px}
+.other-row .u{flex:1;min-width:0;font-family:ui-monospace,monospace;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kindtag{flex:none;height:22px;padding:0 8px;border-radius:6px;font-size:10px;font-weight:900;display:inline-flex;align-items:center}
+.kindtag.m3u8{background:rgba(185,166,255,.18);color:#cfc2ff;border:1px solid rgba(185,166,255,.45)}
+.kindtag.mpd{background:rgba(56,189,248,.13);color:#7dd3fc;border:1px solid rgba(56,189,248,.4)}
+.kindtag.mp4{background:rgba(61,220,132,.12);color:#86efac;border:1px solid rgba(61,220,132,.4)}
+.kindtag.sabr{background:rgba(255,178,36,.13);color:#fcd34d;border:1px solid rgba(255,178,36,.45)}
+.kindtag.iframe{background:rgba(255,255,255,.07);color:#c9c9d1;border:1px solid var(--line)}
+.player-box{position:relative;background:#000;border:1px solid var(--line);border-radius:14px;overflow:hidden;aspect-ratio:16/9;margin-top:12px}
+.player-box:fullscreen{border-radius:0;border:0}
+.player-box video,.player-box iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
+.player-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.qselect{height:38px;padding:0 10px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);color:var(--text);font-size:13px;font-weight:700;max-width:100%}
+.hist{margin-top:26px}
+.hist h3{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 9px}
+.hist-item{display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:10px 12px;border:1px solid var(--line2);border-radius:11px;background:var(--panel);margin-bottom:7px;font-size:13.5px;color:#e4e4e9}
+.hist-item:hover{border-color:#3d3d4a}
+.hist-item .t{flex:1;min-width:0}
+.hist-item .t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13.5px}
+.hist-item .t span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;color:var(--muted2);font-family:ui-monospace,monospace}
+.hist-del{flex:none;width:32px;height:32px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;background:rgba(255,255,255,.05);font-size:14px}
+.empty{padding:26px 18px;text-align:center;border:1px dashed var(--line);border-radius:14px;color:var(--muted);font-size:13.5px;line-height:1.6}
+.empty b{color:var(--text);display:block;font-size:15px;margin-bottom:4px}
+.foot{margin-top:28px;color:var(--muted2);font-size:12.5px;line-height:1.65;border-top:1px solid var(--line2);padding-top:14px}
+.foot b{color:#b9b9c2}
+.foot ul{margin:6px 0 0;padding-left:18px}
+.foot li{margin:3px 0}
+.manual{margin-top:14px;border:1px solid var(--line2);border-radius:12px;background:var(--panel);padding:0 14px}
+.manual summary{cursor:pointer;padding:13px 0;font-weight:700;font-size:13.5px}
+.manual .inner{padding-bottom:14px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);background:#f4f4f7;color:#0b0b10;font-weight:700;font-size:13.5px;padding:10px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:.25s;z-index:50;max-width:calc(100% - 32px);text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%)}
+@media(max-width:640px){
+  .hero h1{font-size:22px}
+  .row{flex-direction:column}
+  .row .btn{width:100%;height:52px}
+  .player-box{aspect-ratio:auto;height:min(58vw,320px)}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="brand">
+    <svg class="brand-mark" viewBox="0 0 44 30" fill="none" aria-hidden="true"><path d="M11.7 25.2a7 7 0 0 1-1.1-13.86A9.3 9.3 0 0 1 28.5 7.9a8.2 8.2 0 0 1 7 15.9 6.5 6.5 0 0 1-2.2 1.4H11.7Z" fill="#f4f4f6"/><rect x="18.6" y="12.6" width="2.3" height="9" rx="1.15" fill="#141417"/><rect x="23.5" y="12.6" width="2.3" height="9" rx="1.15" fill="#141417"/></svg>
+    <div><div class="brand-name">Extrator M3U8</div><div class="brand-sub">YOUTUBE · TWITCH · KICK · QUALQUER SITE</div></div>
+  </div>
+
+  <section class="hero">
+    <h1>Cole o link da transmissão.<br>Receba o .m3u8 dela.</h1>
+    <p>Prioridade pra <b>YouTube</b>, <b>Twitch</b> e <b>Kick</b> — cada um com seu método próprio. E qualquer outro site: o app lê a página, procura <b>.m3u8</b> no código (e, se precisar, executa os scripts em ambiente isolado pra revelar o link escondido). Depois você copia, baixa o <b>.m3u</b>, vê as qualidades da playlist ou testa no player aqui dentro.</p>
+
+    <div class="seg" role="tablist" aria-label="Plataforma">
+      <button class="segbtn active" type="button" data-platform="auto">Automático</button>
+      <button class="segbtn" type="button" data-platform="youtube">▶ YouTube</button>
+      <button class="segbtn" type="button" data-platform="twitch">💜 Twitch</button>
+      <button class="segbtn" type="button" data-platform="kick">🟢 Kick</button>
+      <button class="segbtn" type="button" data-platform="site">🌐 Qualquer site</button>
+    </div>
+
+    <form id="extractForm">
+      <div class="field">
+        <label for="urlInput">Link da transmissão, do canal ou .m3u8 direto</label>
+        <div class="row">
+          <input class="input" id="urlInput" type="text" inputmode="url" autocomplete="off" spellcheck="false"
+                 placeholder="youtube.com/watch?v=… · twitch.tv/canal · kick.com/canal · qualquer site">
+          <button class="btn red" id="extractBtn" type="submit">🔎 Extrair m3u8</button>
+        </div>
+      </div>
+    </form>
+    <p class="subnote" style="margin-top:10px">Na Twitch e na Kick também vale só o <b>nome do canal</b> (ex.: <b>lirik</b>) com a plataforma selecionada acima. Link <b>.m3u8</b> colado direto é aceito na hora.</p>
+
+    <label class="checkrow"><input type="checkbox" id="execToggle" checked><span><b>Desofuscar sites genéricos executando o JS da página</b> <span style="color:var(--muted2)">(recomendado)</span><small>Roda os scripts do site num Web Worker isolado (DOM falso, sem acesso aos seus dados) para capturar o link que só aparece depois que a página carrega. Só vale pra “qualquer site” — YouTube/Twitch/Kick usam método próprio.</small></span></label>
+
+    <div class="examples">
+      <button class="chip" type="button" data-example="https://www.youtube.com/@lofigirl/live">▶ YouTube · Lofi Girl ao vivo</button>
+      <button class="chip" type="button" data-example="https://www.twitch.tv/lirik">💜 Twitch · lirik</button>
+      <button class="chip" type="button" data-example="https://kick.com/xqc">🟢 Kick · xqc</button>
+      <button class="chip" type="button" data-example="https://test-streams.mux.dev/test_001/stream.m3u8">▶ Teste · .m3u8 direto que sempre funciona</button>
+    </div>
+
+    <div class="status" id="status" role="status"></div>
+
+    <details class="logbox" id="logBox" hidden>
+      <summary>🧭 Como foi a busca (métodos tentados)</summary>
+      <ul class="steps" id="steps"></ul>
+    </details>
+  </section>
+
+  <section id="resultSection" hidden>
+    <div class="sec-head"><h2>Resultado</h2></div>
+
+    <div class="info-card" id="infoCard">
+      <div class="info-top">
+        <span class="pf site" id="pfBadge">Site</span>
+        <span class="livebadge unknown" id="liveBadge">status não confirmado</span>
+        <span class="expire-chip" id="expireChip" hidden></span>
+      </div>
+      <div class="info-title" id="infoTitle"></div>
+      <div class="info-src" id="infoSrc"></div>
+    </div>
+
+    <div id="m3u8List"></div>
+    <div class="warnbox" id="noM3u8Box" hidden></div>
+
+    <div id="variantsSection" hidden>
+      <div class="subhead">Qualidades da playlist</div>
+      <p class="subnote" id="variantsNote">Cada linha é o .m3u8 daquela qualidade, pra copiar direto pro seu player.</p>
+      <div id="variantsList"></div>
+    </div>
+
+    <div id="othersSection" hidden>
+      <div class="subhead">Outros links encontrados <span style="color:var(--muted2);font-weight:600">(não são o .m3u8 principal)</span></div>
+      <div id="othersList"></div>
+    </div>
+  </section>
+
+  <section id="playerSection" hidden>
+    <div class="sec-head"><h2>Player de teste</h2></div>
+    <div class="player-box" id="playerBox">
+      <video id="videoEl" controls playsinline preload="metadata" hidden></video>
+      <iframe id="frameEl" title="Player incorporado" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen hidden></iframe>
+    </div>
+    <div class="errbox" id="playerErr" hidden></div>
+    <div class="player-actions">
+      <select class="qselect" id="qualitySelect" hidden aria-label="Qualidade"></select>
+      <button class="btn ghost sm" id="fsBtn" type="button">⛶ Tela cheia</button>
+      <button class="btn ghost sm" id="reloadPlayerBtn" type="button">↻ Recarregar</button>
+      <span class="subnote" id="playerHint"></span>
+    </div>
+  </section>
+
+  <details class="manual" id="manualBox">
+    <summary>🔒 O site bloqueou a leitura? Cole o HTML da página aqui</summary>
+    <div class="inner">
+      <div class="field">
+        <label for="manualBase">URL da página (pra resolver links relativos)</label>
+        <input class="input" id="manualBase" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://…">
+      </div>
+      <div class="field" style="margin-top:12px">
+        <label for="manualHtml">HTML colado</label>
+        <textarea class="input" id="manualHtml" spellcheck="false" placeholder="Cole o código-fonte da página e toque em Extrair do HTML colado."></textarea>
+      </div>
+      <div style="margin-top:10px"><button class="btn red sm" id="manualBtn" type="button">🔎 Extrair do HTML colado</button></div>
+      <p class="subnote" style="margin-top:10px">Vale pra qualquer site: abra o site, “ver código-fonte da página”, copie tudo e cole aqui. A opção “Desofuscar” acima também se aplica aos scripts colados.</p>
+    </div>
+  </details>
+
+  <section class="hist" id="histSection" hidden>
+    <div class="sec-head" style="margin-top:22px"><h3 style="margin:0">Extrações recentes</h3><button class="btn ghost xs" id="histClear" type="button">Limpar tudo</button></div>
+    <div id="histList"></div>
+  </section>
+
+  <p class="foot">
+    <b>Como cada plataforma funciona — e os limites reais:</b>
+    <ul>
+      <li><b>Kick:</b> a API pública do canal entrega o <b>playback_url</b> (.m3u8 master assinado). Funciona em VLC, IPTV e qualquer player externo. Tocar aqui dentro pode ser bloqueado pelo <b>CORS</b> da Kick (o link não libera a origem desta página) — nesse caso copie o link e use no seu player.</li>
+      <li><b>Twitch:</b> o app pede o token de reprodução (GraphQL) e monta o link oficial do <b>usher.ttvnw.net</b>. Canal offline retorna erro de verdade — o app avisa em vez de inventar link. Em alguns casos a Twitch pode exigir login/integridade e recusar o token.</li>
+      <li><b>YouTube:</b> o app procura o campo <b>hlsManifestUrl</b> público da transmissão. <b>Aviso honesto:</b> em 2026 o YouTube está migrando as lives pro protocolo <b>SABR</b> e muitas transmissões <b>não expõem mais um .m3u8 público</b> na página — quando isso acontece, o app mostra o que encontrou (título, status, player incorporado) e explica, em vez de fingir um link que não existe. Lives que ainda expõem o manifest são entregues normalmente.</li>
+      <li><b>Qualquer site:</b> só sai .m3u8 se a página realmente o disponibiliza (no HTML, nos scripts ou após executá-los no ambiente isolado). Site com <b>DRM, login obrigatório ou Cloudflare</b> pode não entregar — aí o caminho é colar o HTML acima ou o .m3u8 direto (visível no DevTools → Rede do site original).</li>
+      <li><b>Links assinados expiram:</b> Twitch, Kick e YouTube geram URLs com validade. Se o link parar de tocar, é só extrair de novo.</li>
+    </ul>
+  </p>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const videoEl = $("#videoEl"), frameEl = $("#frameEl"), playerBox = $("#playerBox");
+let forcedPlatform = "auto";
+let currentResult = null;      // {platform,title,live,sourceUrl,items:[{url,kind,label,note}]}
+let currentPlay = null;        // {url,kind,title}
+let hls = null;
+
+/* ============ helpers ============ */
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),2400); }
+async function copyText(txt, msg){
+  try{ await navigator.clipboard.writeText(txt); toast(msg||"Copiado ✓"); return true; }
+  catch(e){
+    const ta=document.createElement("textarea"); ta.value=txt; ta.style.position="fixed"; ta.style.opacity="0";
+    document.body.appendChild(ta); ta.select();
+    let ok=false; try{ ok=document.execCommand("copy"); }catch(_){}
+    ta.remove(); toast(ok?(msg||"Copiado ✓"):"Não deu pra copiar automaticamente — selecione e copie na mão"); return ok;
+  }
+}
+function esc(s){ return String(s??"").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function slugify(s){ return String(s||"stream").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,48)||"stream"; }
+function cleanUrl(raw){
+  if(!raw) return "";
+  let u=String(raw).trim();
+  u=u.replace(/\\u0026/gi,"&").replace(/\\\//g,"/").replace(/&amp;/gi,"&").replace(/\\\u0026/gi,"&");
+  u=u.replace(/^["'`(]+|["'`),;\]]+$/g,"");
+  return u;
+}
+function resolveUrl(raw, base){
+  const u=cleanUrl(raw);
+  if(!u || /^(data|blob|javascript):/i.test(u) || u.startsWith("#")) return "";
+  try{ return new URL(u, base||undefined).href; }catch(e){ return ""; }
+}
+function normalizeInput(raw){
+  let u=(raw||"").trim(); if(!u) return "";
+  if(!/^[a-z][a-z0-9+.-]*:/i.test(u) && !u.startsWith("/") && /\.[a-z]{2,}($|\/)/i.test(u)) u="https://"+u;
+  if(!/^[a-z][a-z0-9+.-]*:/i.test(u) && u.includes(".")) u="https://"+u;
+  return u;
+}
+function hostOf(url){ try{ return new URL(url).hostname.replace(/^www\./,""); }catch(e){ return ""; } }
+function fmtDurationLeft(ms){
+  if(!isFinite(ms)||ms<0) return null;
+  const s=Math.round(ms/1000);
+  if(s<120) return "expira em ~"+s+"s";
+  if(s<7200) return "expira em ~"+Math.round(s/60)+" min";
+  if(s<172800) return "expira em ~"+Math.round(s/3600)+" h";
+  return "expira em ~"+Math.round(s/86400)+" dias";
+}
+function expiryOf(url){
+  try{
+    const u=new URL(url);
+    for(const k of ["expire","expires","exp","e"]){
+      const v=u.searchParams.get(k);
+      if(v && /^\d{9,13}$/.test(v)){ let n=+v; if(n<1e12) n*=1000; const d=fmtDurationLeft(n-Date.now()); if(d) return d; }
+    }
+    const tok=u.searchParams.get("token");
+    if(tok){ try{ const j=JSON.parse(decodeURIComponent(tok)); if(j && j.expires){ const d=fmtDurationLeft(j.expires*1000-Date.now()); if(d) return d; } }catch(e){} }
+    for(const val of u.searchParams.values()){
+      const bits=val.split(".");
+      if(bits.length===3 && bits[0].startsWith("eyJ")){
+        try{
+          const payload=JSON.parse(base64UrlDecode(bits[1]));
+          if(payload && payload.exp){ const d=fmtDurationLeft(payload.exp*1000-Date.now()); if(d) return d; }
+        }catch(e){}
+      }
+    }
+  }catch(e){}
+  return null;
+}
+function base64UrlDecode(s){
+  s=s.replace(/-/g,"+").replace(/_/g,"/");
+  while(s.length%4) s+="=";
+  return atob(s);
+}
+
+/* ============ status + log de passos ============ */
+function setStatus(msg, kind){
+  const s=$("#status");
+  if(!msg){ s.className="status"; s.textContent=""; return; }
+  s.className="status show"+(kind?" "+kind:"");
+  s.innerHTML=(kind==="err"?"⚠ ":kind==="ok"?"✓ ":'<span class="spinner"></span>')+"<span></span>";
+  s.lastElementChild.textContent=msg;
+}
+function resetLog(){
+  $("#steps").innerHTML="";
+  $("#logBox").hidden=false; $("#logBox").open=true;
+}
+function logStep(kind, msg){ // kind: ok | bad | run | info
+  const li=document.createElement("li");
+  const ic = kind==="ok" ? "✓" : kind==="bad" ? "✗" : kind==="run" ? "•" : "–";
+  const cls = kind==="ok" ? "ok" : kind==="bad" ? "bad" : kind==="run" ? "run" : "";
+  li.innerHTML='<span class="ic '+cls+'"></span><span></span>';
+  li.children[0].textContent=ic; li.children[1].textContent=msg;
+  $("#steps").appendChild(li);
+  return li;
+}
+
+/* ============ fetch via proxies ============ */
+const PROXIES=[
+  {name:"CORSProxy.link", build:u=>"https://corsproxy.link/?url="+encodeURIComponent(u)},
+  {name:"AllOrigins",     build:u=>"https://api.allorigins.win/raw?url="+encodeURIComponent(u)},
+  {name:"CodeTabs",       build:u=>"https://api.codetabs.com/v1/proxy?quest="+encodeURIComponent(u)},
+  {name:"CORS Workers",   build:u=>"https://test.cors.workers.dev/?"+u},
+  {name:"cors.eu.org",    build:u=>"https://cors.eu.org/"+u},
+];
+async function fetchTimeout(url, ms, opts){
+  const c=new AbortController(); const t=setTimeout(()=>c.abort(), ms||20000);
+  try{ return await fetch(url, Object.assign({signal:c.signal, redirect:"follow"}, opts||{})); }
+  finally{ clearTimeout(t); }
+}
+
+/* Busca texto de uma URL: tenta direto (se pedido) e depois cada proxy CORS público.
+   Retorna {text, via} ou lança Error com o resumo das falhas. */
+async function fetchTextSmart(url, opts){
+  opts=opts||{};
+  const errors=[];
+  const minLen=opts.minLen!=null?opts.minLen:30;
+  async function attempt(label, fullUrl){
+    const r=await fetchTimeout(fullUrl, opts.timeout||22000);
+    if(!r.ok) throw new Error("HTTP "+r.status);
+    const text=await r.text();
+    if(!text || text.length<minLen) throw new Error("resposta vazia");
+    return {text, via:label};
+  }
+  if(opts.directFirst){
+    try{ return await attempt("leitura direta", url); }
+    catch(e){ errors.push("direto: "+(e.message||e)); }
+  }
+  for(const p of PROXIES){
+    if(opts.log!==false) logStep("run", "Buscando "+(opts.what||url)+" via "+p.name+"…");
+    try{ const res=await attempt(p.name, p.build(url)); if(opts.log!==false) logStep("ok", "Respondeu via "+p.name); return res; }
+    catch(e){ errors.push(p.name+": "+(e.message||e)); }
+  }
+  if(!opts.directFirst){
+    try{ return await attempt("leitura direta", url); }
+    catch(e){ errors.push("direto: "+(e.message||e)); }
+  }
+  throw new Error(errors.join(" · "));
+}
+
+/* ============ detecção de plataforma ============ */
+const RESERVED_TWITCH=["videos","clips","directory","downloads","jobs","settings","subscriptions","inventory","drops","following","collections","browse","p","turbo","prime","login","signup","wallet","payments","help","legal","about","blog","store","merch","teams","esports","music"];
+function parseTarget(rawInput){
+  const raw=(rawInput||"").trim();
+  if(!raw) return {kind:"empty"};
+  const plainName = !raw.includes(".") && !raw.includes("/") && !raw.includes(" ") && !raw.includes("?");
+  if(plainName && forcedPlatform!=="auto" && forcedPlatform!=="site") return {kind:"plain", platform:forcedPlatform, name:raw.replace(/^@/,"")};
+  if(plainName && forcedPlatform==="auto") return {kind:"plain", platform:"plain-auto", name:raw.replace(/^@/,"")};
+
+  const url=normalizeInput(raw);
+  let u; try{ u=new URL(url); }catch(e){ return {kind:"invalid"}; }
+  const host=u.hostname.replace(/^www\./,"").toLowerCase();
+
+  if(/\.m3u8($|\?)/i.test(url)) return {kind:"direct", platform:"direto", url};
+
+  if(host.endsWith("youtube.com")||host==="youtu.be"||host.endsWith("youtube-nocookie.com")){
+    const videoId = extractYouTubeId(u);
+    const channelLive = /^\/(channel\/[^/]+|@[^/]+)\/live\/?$/.test(u.pathname) || /\/live\/?$/.test(u.pathname)&&!videoId;
+    const handle = (u.pathname.match(/^\/(@[^/]+)/)||[])[1]||"";
+    return {kind:"youtube", platform:"youtube", url:u.href, videoId, channelLiveUrl: channelLive?u.href:"", handle};
+  }
+  if(host==="twitch.tv"||host.endsWith("twitch.tv")){
+    if(u.searchParams.get("channel")) return {kind:"twitch", platform:"twitch", url:u.href, channel:u.searchParams.get("channel"), isVod:false};
+    const seg=u.pathname.split("/").filter(Boolean);
+    if(seg[0]==="videos"&&seg[1]) return {kind:"twitch", platform:"twitch", url:u.href, vodId:seg[1], isVod:true};
+    if(seg[0]==="clip"&&seg[1]) return {kind:"twitch-clip", platform:"twitch", url:u.href, clipSlug:seg[1]};
+    if(seg[1]==="clip"&&seg[2]) return {kind:"twitch-clip", platform:"twitch", url:u.href, clipSlug:seg[2]};
+    if(seg[0] && !RESERVED_TWITCH.includes(seg[0].toLowerCase()))
+      return {kind:"twitch", platform:"twitch", url:u.href, channel:seg[0], isVod:false};
+    return {kind:"twitch", platform:"twitch", url:u.href, channel:"", isVod:false};
+  }
+  if(host==="kick.com"||host.endsWith("kick.com")){
+    const seg=u.pathname.split("/").filter(Boolean);
+    const slug = seg[0] && !["categories","clips","live","videos","search","settings","login","signup","following"].includes(seg[0].toLowerCase()) ? seg[0] : "";
+    return {kind:"kick", platform:"kick", url:u.href, slug};
+  }
+  return {kind:"site", platform:"site", url:u.href};
+}
+function extractYouTubeId(u){
+  const host=u.hostname.replace(/^www\./,"");
+  if(host==="youtu.be"){ const s=u.pathname.split("/").filter(Boolean); return s[0]||""; }
+  const v=u.searchParams.get("v"); if(v && /^[A-Za-z0-9_-]{11}$/.test(v)) return v;
+  const m=u.pathname.match(/\/(?:live|shorts|embed|v)\/([A-Za-z0-9_-]{11})/);
+  return m?m[1]:"";
+}
+
+/* ============ KICK ============ */
+function kickSlugFrom(data, slugFallback){
+  const s=((data&&data.slug)||slugFallback||"").trim();
+  return s;
+}
+async function resolveKick(slug, sourceUrl){
+  logStep("run", "Kick: consultando a API pública do canal “"+slug+"”…");
+  const apiUrl="https://kick.com/api/v1/channels/"+encodeURIComponent(slug);
+  let data=null, lastErr="";
+  try{
+    const r=await fetchTimeout(apiUrl, 15000);
+    if(!r.ok) throw new Error("HTTP "+r.status);
+    data=await r.json(); logStep("ok","Kick: API respondeu direto");
+  }catch(e){ lastErr=e.message||String(e); }
+  if(!data){
+    for(const p of PROXIES){
+      logStep("run","Kick: tentando via "+p.name+"…");
+      try{
+        const r=await fetchTimeout(p.build(apiUrl), 22000);
+        if(!r.ok) throw new Error("HTTP "+r.status);
+        const txt=await r.text();
+        data=JSON.parse(txt);
+        logStep("ok","Kick: API respondeu via "+p.name);
+        break;
+      }catch(e){ lastErr=p.name+": "+(e.message||e); }
+    }
+  }
+  if(!data){
+    logStep("bad","Kick: nenhuma fonte respondeu ("+lastErr+")");
+    return {platform:"kick", title:"Kick · "+slug, live:null, sourceUrl, items:[],
+      failNote:"Não consegui ler a API da Kick agora (o serviço pode estar bloqueando a leitura / os proxies públicos). Tente de novo em instantes, ou abra o canal na Kick pra confirmar se está ao vivo."};
+  }
+  const playback = data.playback_url || data.playbackUrl || (data.livestream&&data.livestream.playback_url) || "";
+  const liveObj = data.livestream || null;
+  const title = (liveObj&&(liveObj.session_title||liveObj.title)) || (data.user&&(data.user.username||data.user.name)) || slug;
+  const isLive = !!playback && (liveObj ? true : (data.is_live!=null ? !!data.is_live : true));
+  logStep(playback?"ok":"bad", playback?("Kick: canal ao vivo, playback_url encontrado"):("Kick: canal sem transmissão agora (sem playback_url)"));
+  const items=[];
+  if(playback && /\.m3u8/i.test(playback))
+    items.push({url:playback, kind:"m3u8", label:"Kick · playlist master", note:"Link assinado da Kick (playback_url). Validade curta: se parar de tocar, extraia de novo. Toca em VLC/IPTV/player externo; tocar aqui dentro pode esbarrar no CORS da Kick."});
+  else if(playback)
+    items.push({url:playback, kind:"link", label:"Kick · link do stream", note:"A Kick não entregou um .m3u8 neste canal agora."});
+  return {platform:"kick", title:String(title), live: playback?isLive:false, sourceUrl,
+    items, failNote: playback?null:"O canal da Kick não está ao vivo agora (a API não retornou playback_url). Quando entrar ao vivo, extraia de novo."};
+}
+
+/* ============ TWITCH ============ */
+const TWITCH_CLIENT_ID="kimne78kx3ncx6brgo4mv6wki5h1ko"; // web client atual (rotacionado em 2025)
+const TWITCH_TOKEN_HASH="ed230aa1e33e07eebb8928504583da78a5173989fadfb1ac94be06a04f3cdbe9"; // PlaybackAccessToken (nov/2025)
+async function twitchGetToken(vars, hash, opName){
+  const payload=[{operationName:opName||"PlaybackAccessToken", variables:vars,
+    extensions:{persistedQuery:{version:1, sha256Hash:hash}}}];
+  const r=await fetchTimeout("https://gql.twitch.tv/gql", 20000, {
+    method:"POST",
+    headers:{"Content-Type":"application/json","Client-Id":TWITCH_CLIENT_ID},
+    body:JSON.stringify(payload)
+  });
+  if(!r.ok) throw new Error("HTTP "+r.status);
+  const j=await r.json();
+  const tok=j&&j[0]&&j[0].data&&j[0].data.streamPlaybackAccessToken;
+  if(!tok) throw new Error("sem streamPlaybackAccessToken na resposta");
+  return tok;
+}
+function twitchUsherUrl(kind, id, tok){
+  const q="sig="+encodeURIComponent(tok.signature)+"&token="+encodeURIComponent(tok.value)+
+          "&player=twitchweb&fast_bread=True&p="+Math.floor(1000000+Math.random()*9000000)+
+          "&allow_source=true&player_type=site&playlist_include_framerate=true";
+  if(kind==="vod") return "https://usher.ttvnw.net/vod/"+encodeURIComponent(id)+".m3u8?"+q;
+  if(kind==="clip") return "https://usher.ttvnw.net/clip/"+encodeURIComponent(id)+".m3u8?"+q;
+  return "https://usher.ttvnw.net/api/channel/hls/"+encodeURIComponent(id)+".m3u8?"+q;
+}
+async function resolveTwitch(target){
+  const isVod=!!target.isVod, vodId=target.vodId||"", channel=target.channel||"";
+  const nameLabel=isVod?("VOD "+vodId):("canal “"+channel+"”");
+  logStep("run","Twitch: pedindo token de reprodução pra "+nameLabel+"…");
+  const attempts = isVod
+    ? [{playerType:"embed",platform:"site"},{playerType:"site",platform:"site"}]
+    : [{playerType:"embed",platform:"site"},{playerType:"site",platform:"site"},{playerType:"mobile",platform:"site"}];
+  let tok=null, lastErr="";
+  for(const a of attempts){
+    try{
+      tok=await twitchGetToken({isLive:!isVod, login:isVod?"":channel, isVod:isVod, vodID:isVod?vodId:"", playerType:a.playerType, platform:a.platform}, TWITCH_TOKEN_HASH);
+      logStep("ok","Twitch: token recebido (playerType="+a.playerType+")");
+      break;
+    }catch(e){ lastErr=e.message||String(e); logStep("bad","Twitch: tentativa playerType="+a.playerType+" falhou ("+lastErr+")"); }
+  }
+  if(!tok){
+    return {platform:"twitch", title:"Twitch · "+(channel||vodId), live:null, sourceUrl:target.url, items:[],
+      failNote:"A Twitch recusou o pedido de token agora ("+lastErr+"). Isso acontece quando ela exige login/integridade do navegador. Tente de novo em instantes; se persistir, abra a transmissão no site/app da Twitch."};
+  }
+  if(tok.authorization && tok.authorization.isForbidden){
+    logStep("bad","Twitch: transmissão proibida pra esta sessão ("+(tok.authorization.forbiddenReasonCode||"forbidden")+")");
+    return {platform:"twitch", title:"Twitch · "+(channel||vodId), live:null, sourceUrl:target.url, items:[],
+      failNote:"A Twitch marcou esta sessão como não autorizada pra este conteúdo (possível bloqueio geográfico/privado). Logado na Twitch, esse canal pode liberar — aqui, sem a sua conta, não consigo o token."};
+  }
+  const usher=twitchUsherUrl(isVod?"vod":"live", isVod?vodId:channel, tok);
+  // confirma se está no ar tentando ler a master (usher tem CORS liberado)
+  let live=true, verifyNote="";
+  try{
+    const r=await fetchTimeout(usher, 15000);
+    const txt=await r.text();
+    if(!r.ok || !/#EXTM3U/.test(txt)) throw new Error("HTTP "+r.status);
+    logStep("ok","Twitch: playlist master confirmada no usher");
+  }catch(e){
+    live=false;
+    verifyNote=" O endereço foi gerado, mas a Twitch respondeu erro ao abrir a playlist — sinal de canal offline agora (ou token já expirado).";
+    logStep("bad","Twitch: usher não abriu a playlist ("+(e.message||e)+") — provavelmente offline");
+  }
+  return {platform:"twitch", title:"Twitch · "+(isVod?("VOD "+vodId):channel), live, sourceUrl:target.url,
+    items:[{url:usher, kind:"m3u8", label:isVod?"Twitch · VOD (master)":"Twitch · canal ao vivo (master)", note:"Link oficial usher.ttvnw.net com token assinado. Validade curta — se parar, extraia de novo."+verifyNote}]};
+}
+async function resolveTwitchClip(target){
+  logStep("run","Twitch: pedindo token do clipe…");
+  try{
+    const tok=await twitchGetToken({slug:target.clipSlug}, "993d9a5131f15a37bd16f32342c44ed1e0b1a9b968c6afdb662d2cddd595f6c5", "VideoAccessToken_Clip");
+    const url=twitchUsherUrl("clip", target.clipSlug, tok);
+    logStep("ok","Twitch: token do clipe recebido");
+    return {platform:"twitch", title:"Twitch · clipe", live:null, sourceUrl:target.url,
+      items:[{url, kind:"m3u8", label:"Twitch · clipe (master)", note:"Token assinado com validade curta."}]};
+  }catch(e){
+    logStep("bad","Twitch clipe: "+(e.message||e));
+    return {platform:"twitch", title:"Twitch · clipe", live:null, sourceUrl:target.url, items:[],
+      failNote:"Não consegui o token deste clipe agora ("+(e.message||e)+")."};
+  }
+}
+
+/* ============ YOUTUBE ============ */
+function extractBalancedJson(text, marker){
+  const i=text.indexOf(marker); if(i<0) return null;
+  const start=text.indexOf("{", i); if(start<0) return null;
+  let depth=0, inStr=false, escNext=false;
+  for(let j=start;j<text.length;j++){
+    const ch=text[j];
+    if(inStr){ if(escNext) escNext=false; else if(ch==="\\") escNext=true; else if(ch==='"') inStr=false; continue; }
+    if(ch==='"') inStr=true;
+    else if(ch==="{") depth++;
+    else if(ch==="}"){ depth--; if(depth===0){ try{ return JSON.parse(text.slice(start,j+1)); }catch(e){ return null; } } }
+  }
+  return null;
+}
+function findHlsInText(text){
+  const m=String(text).match(/"hlsManifestUrl"\s*:\s*"([^"]+)"/);
+  return m?cleanUrl(m[1].replace(/\\u0026/gi,"&")):"";
+}
+const PIPED_INSTANCES=["https://pipedapi.kavin.rocks","https://pipedapi.adminforge.de","https://api.piped.private.coffee","https://pipedapi.reallyaweso.me"];
+const INVIDIOUS_INSTANCES=["https://inv.nadeko.net","https://invidious.nerdvpn.de","https://invidious.tiekoetter.com","https://yt.artemislena.eu"];
+async function youtubeViaPublicApis(videoId){
+  for(const base of PIPED_INSTANCES){
+    try{
+      const r=await fetchTimeout(base+"/streams/"+videoId, 12000);
+      if(!r.ok) throw new Error("HTTP "+r.status);
+      const j=await r.json();
+      const hls=cleanUrl(j.hls||j.hlsUrl||"");
+      if(hls && /\.m3u8/i.test(hls)){ logStep("ok","YouTube: .m3u8 via instância Piped "+hostOf(base)); return {url:hls, via:"Piped · "+hostOf(base), title:j.title||"", live:j.livestream!=null?!!j.livestream:null}; }
+      logStep("run","YouTube: Piped "+hostOf(base)+" respondeu sem campo hls");
+    }catch(e){ logStep("bad","YouTube: Piped "+hostOf(base)+" falhou ("+(e.message||e)+")"); }
+  }
+  for(const base of INVIDIOUS_INSTANCES){
+    try{
+      const r=await fetchTimeout(base+"/api/v1/videos/"+videoId+"?fields=hlsUrl,liveNow,title", 12000);
+      if(!r.ok) throw new Error("HTTP "+r.status);
+      const j=await r.json();
+      const hls=cleanUrl(j.hlsUrl||"");
+      if(hls && /\.m3u8/i.test(hls)){ logStep("ok","YouTube: .m3u8 via instância Invidious "+hostOf(base)); return {url:hls, via:"Invidious · "+hostOf(base), title:j.title||"", live:j.liveNow!=null?!!j.liveNow:null}; }
+      logStep("run","YouTube: Invidious "+hostOf(base)+" respondeu sem hlsUrl");
+    }catch(e){ logStep("bad","YouTube: Invidious "+hostOf(base)+" falhou ("+(e.message||e)+")"); }
+  }
+  return null;
+}
+async function resolveYouTube(target){
+  let videoId=target.videoId||"";
+  let title="", isLive=null;
+  const items=[];
+  const watchUrl = id=>"https://www.youtube.com/watch?v="+id;
+
+  if(!videoId && target.channelLiveUrl){
+    logStep("run","YouTube: é link de canal ao vivo — abrindo a página pra achar o vídeo atual…");
+    try{
+      const res=await fetchTextSmart(target.channelLiveUrl, {what:"página live do canal", timeout:25000});
+      const txt=res.text;
+      const wm=txt.match(/"watchEndpoint"\s*:\s*\{\s*"videoId"\s*:\s*"([A-Za-z0-9_-]{11})"/);
+      const vm=txt.match(/"videoId"\s*:\s*"([A-Za-z0-9_-]{11})"/);
+      videoId=(wm&&wm[1])||(vm&&vm[1])||"";
+      const tm=txt.match(/<title>([^<]+)<\/title>/i);
+      if(tm) title=tm[1].replace(/ - YouTube$/i,"").trim();
+      if(/"isLiveNow"\s*:\s*true/.test(txt)) isLive=true;
+      logStep(videoId?"ok":"bad", videoId?("YouTube: transmissão atual é o vídeo "+videoId):"YouTube: não achei o videoId da live nesta página");
+      const directHls=findHlsInText(txt);
+      if(directHls){ items.push({url:directHls, kind:"m3u8", label:"YouTube · HLS manifest", note:"Manifest HLS público desta live. URL assinada — pode expirar."}); }
+    }catch(e){ logStep("bad","YouTube: página do canal falhou ("+(e.message||e)+")"); }
+  }
+  if(!videoId){
+    return {platform:"youtube", title:title||"YouTube", live:isLive, sourceUrl:target.url, items,
+      failNote: items.length?"": "Não consegui identificar qual vídeo/lives é essa URL do YouTube. Cole o link completo de um vídeo ou de /live do canal."};
+  }
+
+  // metadado via oEmbed (endpoint público com CORS liberado)
+  try{
+    const r=await fetchTimeout("https://www.youtube.com/oembed?url="+encodeURIComponent(watchUrl(videoId))+"&format=json", 12000);
+    if(r.ok){ const j=await r.json(); if(j.title) title=j.title; logStep("ok","YouTube: título confirmado via oEmbed (“"+title.slice(0,60)+"”)"); }
+  }catch(e){ logStep("run","YouTube: oEmbed não respondeu ("+(e.message||e)+") — seguindo sem título"); }
+
+  // página do vídeo via proxies: procurar hlsManifestUrl / ytInitialPlayerResponse
+  let pageText="";
+  try{
+    const res=await fetchTextSmart(watchUrl(videoId), {what:"página do vídeo", timeout:25000});
+    pageText=res.text;
+    logStep("ok","YouTube: página do vídeo lida via "+res.via);
+  }catch(e){ logStep("bad","YouTube: página do vídeo falhou ("+(e.message||e)+")"); }
+
+  let sabrUrl="";
+  if(pageText){
+    const pr=extractBalancedJson(pageText, "ytInitialPlayerResponse");
+    if(pr){
+      const sd=pr.streamingData||{};
+      const vd=pr.videoDetails||{};
+      if(vd.title && !title) title=vd.title;
+      if(vd.isLive!=null) isLive=!!vd.isLive;
+      if(sd.hlsManifestUrl && !items.some(i=>i.kind==="m3u8"))
+        items.push({url:cleanUrl(sd.hlsManifestUrl), kind:"m3u8", label:"YouTube · HLS manifest", note:"Manifest HLS público desta transmissão (campo hlsManifestUrl). URL assinada — pode expirar; extraia de novo se parar."});
+      if(sd.serverAbrStreamingUrl) sabrUrl=cleanUrl(sd.serverAbrStreamingUrl);
+      logStep(sd.hlsManifestUrl?"ok":"run", sd.hlsManifestUrl?"YouTube: hlsManifestUrl encontrado na página":"YouTube: página sem hlsManifestUrl (só stream SABR)");
+    } else {
+      const h=findHlsInText(pageText);
+      if(h && !items.some(i=>i.kind==="m3u8")) items.push({url:h, kind:"m3u8", label:"YouTube · HLS manifest", note:"Manifest HLS encontrado no HTML. URL assinada — pode expirar."});
+      const sm=pageText.match(/"serverAbrStreamingUrl"\s*:\s*"([^"]+)"/);
+      if(sm) sabrUrl=cleanUrl(sm[1]);
+    }
+    if(isLive===null && /"isLiveNow"\s*:\s*true/.test(pageText)) isLive=true;
+  }
+
+  // fallback: APIs públicas espelhadas (Piped / Invidious) que expõem o HLS
+  if(!items.some(i=>i.kind==="m3u8")){
+    logStep("run","YouTube: tentando APIs públicas espelhadas (Piped/Invidious)…");
+    const via=await youtubeViaPublicApis(videoId);
+    if(via){
+      items.push({url:via.url, kind:"m3u8", label:"YouTube · HLS via "+via.via, note:"Obtido por instância pública espelhada ("+via.via+"); disponibilidade pode variar."});
+      if(via.title && !title) title=via.title;
+      if(via.live!=null) isLive=via.live;
+    } else {
+      logStep("bad","YouTube: nenhuma instância pública entregou um .m3u8");
+    }
+  }
+
+  if(sabrUrl)
+    items.push({url:sabrUrl, kind:"sabr", label:"YouTube · stream SABR (não é m3u8)", note:"É o formato novo do YouTube (serverAbrStreamingUrl). Não toca em VLC/IPTV como .m3u8 — fica aqui só como registro do que a página expôs."});
+  items.push({url:"https://www.youtube.com/embed/"+videoId, kind:"iframe", label:"YouTube · player incorporado", note:"Pra assistir agora dentro desta página, se o YouTube permitir a incorporação."});
+
+  const hasM3u8=items.some(i=>i.kind==="m3u8");
+  return {platform:"youtube", title:title||("YouTube · "+videoId), live:isLive, sourceUrl:target.url, items,
+    failNote: hasM3u8?null:"<b>O YouTube não expôs um .m3u8 público pra esta transmissão.</b> A página usa o protocolo <b>SABR</b> (stream novo do YouTube) e não traz mais o campo <b>hlsManifestUrl</b> — por isso não existe um link .m3u8 copiável aqui, e qualquer site que prometer um pra esta live está usando o stream SABR ou um link expirado. O que dá pra fazer agora: assistir no player incorporado abaixo ou abrir no YouTube. HLS público do YouTube só aparece quando a própria página o expõe — o app continua procurando nas próximas buscas."};
+}
+
+/* ============ extração genérica de HTML ============ */
+const JUNK_RE=/\.(css|png|jpe?g|gif|svg|webp|ico|woff2?|ttf|map)(\?|#|$)/i;
+const AD_RE=/google-analytics|googletagmanager|doubleclick|adsbygoogle|facebook\.com\/tr|cloudflareinsights|hotjar|clarity\.ms|sentry/i;
+function classifyGeneric(url, source){
+  const low=url.toLowerCase();
+  if(/\.m3u8($|\?|#)/i.test(low)||low.includes(".m3u8")) return "m3u8";
+  if(/\.mpd($|\?|#)/i.test(low)) return "mpd";
+  if(/\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(low)) return "mp4";
+  if(source==="iframe") return "iframe";
+  return "link";
+}
+const KIND_RANK={m3u8:100,mpd:80,mp4:70,iframe:50,link:30,sabr:20};
+function guessTitle(url){
+  try{ const u=new URL(url); const seg=u.pathname.split("/").filter(Boolean);
+    return seg.length?decodeURIComponent(seg[seg.length-1]).slice(0,60):u.hostname; }catch(e){ return url.slice(0,60); }
+}
+function extractFromHtml(html, baseUrl){
+  const found=new Map(); let seq=0;
+  function add(raw, source, titleHint){
+    const url=resolveUrl(raw, baseUrl); if(!url) return;
+    if(JUNK_RE.test(url)||AD_RE.test(url)) return;
+    if(/\.(js|json|txt|xml|html?)(\?|#|$)/i.test(url) && !/\.m3u8/i.test(url)) return;
+    const kind=classifyGeneric(url, source);
+    const key=url.split("#")[0];
+    const prev=found.get(key);
+    if(prev){ if(KIND_RANK[kind]>KIND_RANK[prev.kind]) prev.kind=kind; if(!prev.title&&titleHint) prev.title=String(titleHint).trim().slice(0,80); return; }
+    found.set(key,{url, kind, label:titleHint?String(titleHint).trim().slice(0,80):guessTitle(url), note:"", order:seq++});
+  }
+  let doc=null, base=baseUrl;
+  try{
+    doc=new DOMParser().parseFromString(html,"text/html");
+    const b=doc.querySelector("base[href]");
+    if(b) base=resolveUrl(b.getAttribute("href"), baseUrl)||baseUrl;
+  }catch(e){}
+  if(doc){
+    doc.querySelectorAll("iframe[src],embed[src],object[data]").forEach(el=>add(el.getAttribute("src")||el.getAttribute("data"),"iframe","Player incorporado"));
+    doc.querySelectorAll("video[src],video source[src],source[src]").forEach(el=>add(el.getAttribute("src"),"video","Vídeo da página"));
+    doc.querySelectorAll('meta[property="og:video"],meta[property="og:video:url"],meta[property="og:video:secure_url"],meta[name="twitter:player:stream"]').forEach(el=>add(el.getAttribute("content"),"meta","Player (meta da página)"));
+    doc.querySelectorAll("a[href]").forEach(el=>{
+      const href=el.getAttribute("href")||"";
+      if(/\.m3u8|\.mpd|\.mp4|\.webm|embed|player|watch|live|stream/i.test(href))
+        add(href,"link",(el.textContent||"").trim().replace(/\s+/g," ").slice(0,60)||undefined);
+    });
+    doc.querySelectorAll("*").forEach(el=>{
+      if(!el.attributes||["IMG","SCRIPT","LINK"].includes(el.tagName)) return;
+      for(const attr of el.attributes){
+        const n=attr.name.toLowerCase(); const v=(attr.value||"").trim();
+        if(!v) continue;
+        if(!/^data-(player-src|src|url|href|stream|stream-url|player|embed|source|video|video-src|link)$/.test(n) && !/(player-src|stream-url|video-src)$/.test(n)) continue;
+        if(!/^(https?:)?\/\//.test(v) && !v.startsWith("/")) continue;
+        const txt=((el.getAttribute("aria-label")||el.textContent||"").trim().replace(/\s+/g," ")).slice(0,60);
+        add(v, el.tagName==="BUTTON"?"iframe":"link", txt||undefined);
+      }
+    });
+  }
+  const unesc=html.replace(/\\\//g,"/").replace(/\\u0026/gi,"&").replace(/&amp;/gi,"&");
+  let m;
+  const absRe=/https?:\/\/[^\s"'<>\\)]+/gi;
+  while((m=absRe.exec(unesc))!==null){
+    const u=cleanUrl(m[0]);
+    if(/\.m3u8|\.mpd|\.mp4|\.webm/i.test(u)) add(u,"script");
+    else if(/embed|player|\/iframe|stream\.php|getstream|\bhls\b/i.test(u)) add(u,"script");
+  }
+  const quotedRe=/(["'])\s*([^"'\s]+\.(?:m3u8|mpd|mp4|webm)[^"'\s]*)\1/gi;
+  while((m=quotedRe.exec(unesc))!==null) add(m[2],"script");
+  const jsonRe=/"(?:hls|hlsUrl|hls_url|streamUrl|stream_url|manifestUrl|manifest|source|file|playback_url|playbackUrl)"\s*:\s*"([^"]+)"/gi;
+  while((m=jsonRe.exec(unesc))!==null) if(/\.m3u8|\.mpd|\.mp4/i.test(m[1])) add(m[1],"script");
+  return [...found.values()].sort((a,b)=>KIND_RANK[b.kind]-KIND_RANK[a.kind]||a.order-b.order);
+}
+
+/* ---- execução isolada dos scripts (Web Worker com DOM falso) ---- */
+function sandboxWorkerMain(){
+  var writes=[], urls=[], errors=[], dcl=[];
+  function record(raw, tag){
+    if(raw===null||raw===undefined) return;
+    var u=String(raw); if(!u||u.indexOf("data:")===0||u.indexOf("blob:")===0) return;
+    urls.push({url:u, tag:String(tag||"").toUpperCase()});
+  }
+  function collect(s,tag){ if(!s) return; var mm=String(s).match(/https?:\/\/[^\s"'<>\\]+/g); if(mm) for(var i=0;i<mm.length;i++) record(mm[i],tag||"innerHTML"); }
+  function makeEl(tag){
+    var el={tagName:String(tag||"div").toUpperCase(), children:[], style:{}, dataset:{}, attributes:{},
+      setAttribute:function(k,v){ this.attributes[k]=v; if(k==="src"||k==="href"||k==="data-src"||k==="data") record(v,this.tagName); },
+      getAttribute:function(k){ return this.attributes[k]!==undefined?this.attributes[k]:(this["_"+k]!==undefined?this["_"+k]:null); },
+      removeAttribute:function(k){ delete this.attributes[k]; },
+      appendChild:function(c){ this.children.push(c); return c; },
+      prepend:function(c){ this.children.unshift(c); },
+      insertBefore:function(c){ this.children.unshift(c); return c; },
+      append:function(c){ this.children.push(c); },
+      replaceChild:function(c){ return c; }, removeChild:function(c){ return c; },
+      addEventListener:function(t,fn){ if((t==="DOMContentLoaded"||t==="load")&&typeof fn==="function") dcl.push(fn); },
+      removeEventListener:function(){},
+      querySelector:function(){ return makeEl("div"); }, querySelectorAll:function(){ return []; },
+      getElementsByTagName:function(){ return []; }, getElementsByClassName:function(){ return []; },
+      cloneNode:function(){ return makeEl(tag); },
+      remove:function(){}, click:function(){}, focus:function(){}, blur:function(){},
+      set innerHTML(v){ this._html=v; collect(v,this.tagName); }, get innerHTML(){ return this._html||""; },
+      set textContent(v){ this._text=v; collect(v,this.tagName); }, get textContent(){ return this._text||""; }
+    };
+    try{
+      Object.defineProperty(el,"src",{configurable:true,set:function(v){ record(v,el.tagName); el._src=v; el.attributes.src=v; },get:function(){ return el._src||""; }});
+      Object.defineProperty(el,"href",{configurable:true,set:function(v){ record(v,el.tagName); el._href=v; el.attributes.href=v; },get:function(){ return el._href||""; }});
+      Object.defineProperty(el,"data",{configurable:true,set:function(v){ record(v,el.tagName); el._data=v; },get:function(){ return el._data||""; }});
+    }catch(e){}
+    return el;
+  }
+  var bodyEl=makeEl("body"), headEl=makeEl("head");
+  self.document={ createElement:function(t){ return makeEl(t); }, createElementNS:function(){ return makeEl("div"); },
+    createTextNode:function(t){ return {textContent:String(t)}; }, createDocumentFragment:function(){ return makeEl("fragment"); },
+    body:bodyEl, head:headEl, documentElement:makeEl("html"), activeElement:null, readyState:"complete", title:"", cookie:"", referrer:"",
+    querySelector:function(){ return makeEl("div"); }, querySelectorAll:function(){ return []; },
+    getElementById:function(){ return makeEl("div"); }, getElementsByTagName:function(){ return []; },
+    getElementsByClassName:function(){ return []; }, getElementsByName:function(){ return []; },
+    addEventListener:function(t,fn){ if((t==="DOMContentLoaded"||t==="load")&&typeof fn==="function") dcl.push(fn); },
+    removeEventListener:function(){}, open:function(){}, close:function(){},
+    write:function(){ for(var i=0;i<arguments.length;i++) writes.push(String(arguments[i])); },
+    writeln:function(){ for(var i=0;i<arguments.length;i++) writes.push(String(arguments[i])+"\n"); },
+    execCommand:function(){ return false; },
+    createRange:function(){ return {setStart:function(){},setEnd:function(){},getBoundingClientRect:function(){ return {top:0,left:0,width:0,height:0}; }}; }
+  };
+  self.window=self;
+  self.navigator={userAgent:"Mozilla/5.0 ExtratorSandbox",platform:"",language:"pt-BR",languages:["pt-BR"]};
+  self.screen={width:1280,height:720,availWidth:1280,availHeight:720};
+  self.innerWidth=1280; self.innerHeight=720; self.outerWidth=1280; self.outerHeight=720;
+  try{ Object.defineProperty(self,"location",{configurable:true,writable:true,value:{href:"https://sandbox.local/",origin:"https://sandbox.local",protocol:"https:",host:"sandbox.local",hostname:"sandbox.local",pathname:"/",search:"",hash:"",replace:function(){},assign:function(){},reload:function(){},toString:function(){ return "https://sandbox.local/"; }}}); }catch(e){}
+  var stub={getItem:function(){ return null; },setItem:function(){},removeItem:function(){},clear:function(){},key:function(){ return null; },length:0};
+  try{ Object.defineProperty(self,"localStorage",{configurable:true,value:stub}); }catch(e){ self.localStorage=stub; }
+  try{ Object.defineProperty(self,"sessionStorage",{configurable:true,value:stub}); }catch(e){ self.sessionStorage=stub; }
+  self.addEventListener=function(t,fn){ if(typeof fn==="function"&&(t==="DOMContentLoaded"||t==="load")) dcl.push(fn); };
+  self.removeEventListener=function(){};
+  self.getComputedStyle=function(){ return {getPropertyValue:function(){ return ""; },width:"0px",height:"0px"}; };
+  self.matchMedia=function(){ return {matches:false,addEventListener:function(){},addListener:function(){}}; };
+  self.requestAnimationFrame=function(cb){ return setTimeout(function(){ try{ cb(Date.now()); }catch(e){} },0); };
+  self.cancelAnimationFrame=function(id){ clearTimeout(id); };
+  self.alert=function(){}; self.confirm=function(){ return false; }; self.prompt=function(){ return null; }; self.open=function(){ return null; };
+  self.fetch=function(u){ record(typeof u==="string"?u:(u&&u.url)||"","fetch");
+    var empty={ok:true,status:200,headers:{get:function(){ return null; },forEach:function(){}},text:function(){ return Promise.resolve(""); },json:function(){ return Promise.resolve({}); },blob:function(){ return Promise.resolve(new Blob([])); },arrayBuffer:function(){ return Promise.resolve(new ArrayBuffer(0)); }};
+    return Promise.resolve(empty); };
+  self.XMLHttpRequest=function(){ this.readyState=0; this.status=0; this.responseText=""; this.response="";
+    this.open=function(m,u){ record(u,"xhr"); };
+    this.send=function(){ var sx=this; setTimeout(function(){ try{ sx.readyState=4; sx.status=200; sx.responseText="{}"; sx.response="{}"; if(typeof sx.onload==="function") sx.onload(); if(typeof sx.onreadystatechange==="function") sx.onreadystatechange(); }catch(e){} },0); };
+    this.setRequestHeader=function(){}; this.addEventListener=function(){}; this.removeEventListener=function(){}; };
+  self.WebSocket=function(u){ record(u,"websocket"); this.send=function(){}; this.close=function(){}; this.addEventListener=function(){}; };
+  self.Image=function(){ return makeEl("img"); };
+  self.MutationObserver=function(){ this.observe=function(){}; this.disconnect=function(){}; };
+  self.ResizeObserver=function(){ this.observe=function(){}; this.disconnect=function(){}; };
+  self.IntersectionObserver=function(){ this.observe=function(){}; this.disconnect=function(){}; };
+  self.onmessage=function(ev){
+    var data=ev.data||{}; var scripts=data.scripts||[];
+    for(var i=0;i<scripts.length;i++){ try{ (0,eval)(scripts[i]); }catch(e){ errors.push("script "+(i+1)+": "+String(e&&e.message||e).slice(0,160)); } }
+    if(typeof self.onload==="function"){ try{ self.onload({type:"load"}); }catch(e){ errors.push("onload: "+String(e&&e.message||e).slice(0,160)); } }
+    for(var j=0;j<dcl.length;j++){ try{ dcl[j]({type:"DOMContentLoaded",target:self.document,preventDefault:function(){},stopPropagation:function(){}}); }catch(e){ errors.push("handler "+(j+1)+": "+String(e&&e.message||e).slice(0,160)); } }
+    setTimeout(function(){ self.postMessage({writes:writes, urls:urls, errors:errors}); },450);
+  };
+}
+function runScriptsInSandbox(scripts){
+  return new Promise(function(resolve){
+    var worker;
+    try{ var blob=new Blob(["("+sandboxWorkerMain.toString()+")();"],{type:"text/javascript"}); worker=new Worker(URL.createObjectURL(blob)); }
+    catch(e){ resolve({writes:[],urls:[],errors:["worker indisponível: "+e.message]}); return; }
+    var timer=setTimeout(function(){ try{ worker.terminate(); }catch(e){} resolve({writes:[],urls:[],errors:["tempo esgotado na execução isolada"]}); },15000);
+    worker.onmessage=function(ev){ clearTimeout(timer); try{ worker.terminate(); }catch(e){} resolve(ev.data||{writes:[],urls:[],errors:[]}); };
+    worker.onerror=function(ev){ clearTimeout(timer); try{ worker.terminate(); }catch(e){} resolve({writes:[],urls:[],errors:[(ev&&ev.message)||"erro no worker"]}); };
+    try{ worker.postMessage({scripts:scripts}); }catch(e){ clearTimeout(timer); try{ worker.terminate(); }catch(x){} resolve({writes:[],urls:[],errors:[e.message]}); }
+  });
+}
+function inlineScripts(html){
+  const out=[]; const re=/<script(?![^>]*\bsrc\s*=)[^>]*>([\s\S]*?)<\/script\s*>/gi; let m;
+  while((m=re.exec(html))!==null){ const c=m[1].trim(); if(c) out.push(c); }
+  return out;
+}
+function externalScriptUrls(html, base){
+  const out=[]; const re=/<script[^>]*\bsrc\s*=\s*["']([^"']+)["']/gi; let m;
+  while((m=re.exec(html))!==null){
+    const u=resolveUrl(m[1], base);
+    if(u && !AD_RE.test(u) && !/histats|llvpn|adcash/i.test(u) && !out.includes(u)) out.push(u);
+  }
+  return out.slice(0,3);
+}
+async function deepExtractGeneric(html, baseUrl){
+  const map=new Map();
+  function absorb(list){
+    for(const it of list||[]){
+      const key=it.url.split("#")[0]; const prev=map.get(key);
+      if(!prev){ map.set(key,it); }
+      else if(KIND_RANK[it.kind]>KIND_RANK[prev.kind]) prev.kind=it.kind;
+    }
+  }
+  absorb(extractFromHtml(html, baseUrl));
+  if(!$("#execToggle").checked) return [...map.values()].sort((a,b)=>KIND_RANK[b.kind]-KIND_RANK[a.kind]);
+  let scripts=inlineScripts(html);
+  logStep("run","Site genérico: executando "+scripts.length+" script(s) inline em ambiente isolado…");
+  for(const u of externalScriptUrls(html, baseUrl)){
+    try{ const r=await fetchTextSmart(u,{log:false,timeout:15000,minLen:20}); if(r.text.length<2000000) scripts.push(r.text); }
+    catch(e){}
+  }
+  if(!scripts.length) return [...map.values()].sort((a,b)=>KIND_RANK[b.kind]-KIND_RANK[a.kind]);
+  const res=await runScriptsInSandbox(scripts);
+  let revealed=0;
+  for(const r of res.urls||[]){
+    const url=resolveUrl(r.url, baseUrl);
+    if(!url||JUNK_RE.test(url)||AD_RE.test(url)||/\.(js|json|css|txt)(\?|#|$)/i.test(url)) continue;
+    const before=map.has(url.split("#")[0]);
+    absorb([{url, kind:classifyGeneric(url, r.tag==="IFRAME"?"iframe":""), label:guessTitle(url), note:"", order:999}]);
+    if(!before) revealed++;
+  }
+  for(const w of res.writes||[]){
+    if(typeof w!=="string"||w.trim().length<20) continue;
+    absorb(extractFromHtml(w, baseUrl));
+  }
+  logStep(revealed||res.writes.length?"ok":"run", "Execução isolada: "+revealed+" link(s) novo(s) revelado(s) pelos scripts");
+  return [...map.values()].sort((a,b)=>KIND_RANK[b.kind]-KIND_RANK[a.kind]||a.order-b.order);
+}
+async function resolveGeneric(url){
+  logStep("run","Site genérico: baixando a página…");
+  let html="", via="", pageTitle="";
+  try{
+    const res=await fetchTextSmart(url,{directFirst:true, what:"a página", timeout:25000});
+    html=res.text; via=res.via;
+    logStep("ok","Site genérico: página lida via "+via);
+  }catch(e){
+    logStep("bad","Site genérico: não consegui ler a página ("+(e.message||e)+")");
+    return {platform:"site", title:hostOf(url)||url, live:null, sourceUrl:url, items:[],
+      failNote:"<b>O site bloqueou a leitura automática</b> (Cloudflare/login/proxies fora do ar). Abra a caixa <b>“Cole o HTML da página”</b> abaixo, copie o código-fonte do site e extraia por ali — ou cole direto o <b>.m3u8</b> se você o vir no DevTools (F12 → Rede) do navegador."};
+  }
+  const tm=html.match(/<title[^>]*>([^<]+)<\/title>/i);
+  if(tm) pageTitle=tm[1].trim().replace(/\s+/g," ").slice(0,90);
+  const items=await deepExtractGeneric(html, url);
+  return {platform:"site", title:pageTitle||hostOf(url)||url, live:null, sourceUrl:url, items:items.map(it=>({url:it.url,kind:it.kind,label:it.label,note:it.note||""})),
+    failNote: items.some(i=>i.kind==="m3u8")?null:"<b>Nenhum .m3u8 apareceu no HTML público desta página.</b> Muitos sites só montam o link depois de clique/login, ou usam DRM. Tente: (1) dar play no site original e copiar o .m3u8 do DevTools (F12 → Rede), ou (2) colar o HTML da página na caixa abaixo."};
+}
+
+/* ============ variantes da playlist master ============ */
+function parseVariants(text, baseUrl){
+  const variants=[]; const lines=String(text).split(/\r?\n/);
+  for(let i=0;i<lines.length;i++){
+    const line=lines[i].trim();
+    if(!line.startsWith("#EXT-X-STREAM-INF")) continue;
+    const attrs={};
+    line.replace(/([A-Z0-9-]+)=("[^"]*"|[^,]*)/gi,(m,k,v)=>{ attrs[k.toUpperCase()]=v.replace(/^"|"$/g,""); return m; });
+    let uri="";
+    for(let j=i+1;j<lines.length;j++){ const t=lines[j].trim(); if(!t) continue; if(t.startsWith("#")) continue; uri=t; break; }
+    if(!uri) continue;
+    const resolved=resolveUrl(uri, baseUrl);
+    if(!resolved) continue;
+    const res=attrs.RESOLUTION||"";
+    const bw=parseInt(attrs.BANDWIDTH||attrs["AVERAGE-BANDWIDTH"]||"0",10);
+    const fps=attrs["FRAME-RATE"]?Math.round(parseFloat(attrs["FRAME-RATE"]))+" fps":"";
+    let label=res||"auto";
+    if(res){ const [w,h]=res.split("x"); if(h) label=h+"p"; if(fps&&parseInt(fps)>31) label=label.replace(/p$/,"p"+fps.split(" ")[0]); }
+    variants.push({url:resolved, label, res, bitrate: bw?((bw/1000000>=10?Math.round(bw/1000000):(bw/1000000).toFixed(1).replace(".",","))+" Mbps"):"", codecs:attrs.CODECS||"", name:attrs.NAME||""});
+  }
+  variants.sort((a,b)=>(parseInt(b.res.split("x")[1]||"0",10)-parseInt(a.res.split("x")[1]||"0",10))||(b.bitrate<a.bitrate?-1:1));
+  return variants;
+}
+async function loadVariantsIntoUI(masterUrl){
+  const sec=$("#variantsSection"), list=$("#variantsList"), note=$("#variantsNote");
+  sec.hidden=false; list.innerHTML="";
+  const row=document.createElement("div"); row.className="other-row";
+  row.innerHTML='<span class="spinner"></span><span class="u"></span>';
+  row.querySelector(".u").textContent="Lendo a playlist pra listar as qualidades…";
+  list.appendChild(row);
+  let text=null;
+  // direto primeiro (Twitch/YouTube liberam CORS; Kick costuma precisar de proxy)
+  try{ const r=await fetchTimeout(masterUrl,15000); if(r.ok) text=await r.text(); }catch(e){}
+  if(!text || !/#EXTM3U/.test(text)){
+    try{ const res=await fetchTextSmart(masterUrl,{log:false,timeout:22000,minLen:50}); text=res.text; }catch(e){}
+  }
+  list.innerHTML="";
+  if(!text || !/#EXTM3U/.test(text)){
+    note.textContent="Não consegui ler o conteúdo da playlist a partir daqui (CORS/assinatura), mas o link master acima funciona no seu player de IPTV/VLC do mesmo jeito.";
+    return;
+  }
+  const variants=parseVariants(text, masterUrl);
+  if(!variants.length){
+    note.textContent="Esta é uma playlist de mídia (qualidade única, sem lista de variantes) — use o link master acima.";
+    return;
+  }
+  note.textContent=variants.length+" qualidades encontradas na playlist. Cada botão copia o .m3u8 daquela qualidade:";
+  for(const v of variants){
+    const r=document.createElement("div"); r.className="variant-row";
+    const info=document.createElement("div"); info.className="variant-info";
+    const b=document.createElement("b"); b.textContent=v.label;
+    if(v.bitrate){ const s=document.createElement("span"); s.textContent=v.bitrate+(v.res?" · "+v.res:""); info.appendChild(b); info.appendChild(s); }
+    else info.appendChild(b);
+    const cp=document.createElement("button"); cp.type="button"; cp.className="btn ghost xs"; cp.textContent="⧉ Copiar";
+    cp.onclick=()=>copyText(v.url,"Link "+v.label+" copiado ✓");
+    const pl=document.createElement("button"); pl.type="button"; pl.className="btn xs"; pl.textContent="▶ Testar";
+    pl.onclick=()=>playItem({url:v.url,kind:"m3u8",label:v.label});
+    r.appendChild(info); r.appendChild(cp); r.appendChild(pl);
+    list.appendChild(r);
+  }
+  logStep("ok","Qualidades: "+variants.length+" variante(s) listada(s) da playlist");
+}
+
+/* ============ render do resultado ============ */
+const PF_LABEL={youtube:"▶ YouTube",twitch:"💜 Twitch",kick:"🟢 Kick",site:"🌐 Site",direto:"🔗 Link direto"};
+const KIND_LABEL={m3u8:"M3U8",mpd:"MPD",mp4:"MP4",sabr:"SABR",iframe:"PLAYER",link:"LINK"};
+function renderResult(res){
+  currentResult=res;
+  $("#resultSection").hidden=false;
+  const pf=$("#pfBadge"); pf.className="pf "+res.platform; pf.textContent=PF_LABEL[res.platform]||res.platform;
+  const lb=$("#liveBadge");
+  if(res.live===true){ lb.className="livebadge on"; lb.textContent="AO VIVO"; }
+  else if(res.live===false){ lb.className="livebadge off"; lb.textContent="OFFLINE / não está ao vivo"; }
+  else { lb.className="livebadge unknown"; lb.textContent="ao vivo não confirmado"; }
+  $("#infoTitle").textContent=res.title||"Transmissão";
+  $("#infoSrc").textContent=res.sourceUrl||"";
+  const firstM3u8=res.items.find(i=>i.kind==="m3u8");
+  const exp=firstM3u8?expiryOf(firstM3u8.url):null;
+  const chip=$("#expireChip");
+  if(exp){ chip.hidden=false; chip.textContent="⏳ link assinado · "+exp; }
+  else if(firstM3u8){ chip.hidden=false; chip.textContent="⏳ link assinado · pode expirar (extraia de novo se parar)"; }
+  else chip.hidden=true;
+
+  const list=$("#m3u8List"); list.innerHTML="";
+  const m3u8s=res.items.filter(i=>i.kind==="m3u8");
+  for(const it of m3u8s){
+    const card=document.createElement("div"); card.className="result-card";
+    const lab=document.createElement("div"); lab.className="result-label"; lab.textContent="✓ .m3u8 encontrado — "+it.label;
+    const urlBox=document.createElement("div"); urlBox.className="result-url"; urlBox.textContent=it.url;
+    const note=document.createElement("div"); note.className="result-note"; note.textContent=it.note||"";
+    const acts=document.createElement("div"); acts.className="result-actions";
+    const mkBtn=(txt,cls,fn)=>{ const b=document.createElement("button"); b.type="button"; b.className="btn sm "+cls; b.textContent=txt; b.onclick=fn; return b; };
+    acts.appendChild(mkBtn("⧉ Copiar m3u8","red",()=>copyText(it.url,"m3u8 copiado ✓ Cola no VLC/IPTV/Stremio")));
+    acts.appendChild(mkBtn("⬇ Baixar .m3u","","ghost"));
+    acts.lastChild.onclick=()=>downloadM3u(it,res);
+    acts.appendChild(mkBtn("▶ Testar aqui","ghost",()=>playItem(it)));
+    const open=document.createElement("a"); open.className="btn ghost sm"; open.href=it.url; open.target="_blank"; open.rel="noopener noreferrer"; open.textContent="↗ Abrir";
+    acts.appendChild(open);
+    if(navigator.share){
+      acts.appendChild(mkBtn("↗ Compartilhar","ghost",async()=>{ try{ await navigator.share({title:res.title,text:it.url}); }catch(e){} }));
+    }
+    card.appendChild(lab); card.appendChild(urlBox); if(it.note) card.appendChild(note); card.appendChild(acts);
+    list.appendChild(card);
+  }
+
+  const noBox=$("#noM3u8Box");
+  if(!m3u8s.length && res.failNote){ noBox.hidden=false; noBox.innerHTML=res.failNote; }
+  else noBox.hidden=true;
+
+  const others=res.items.filter(i=>i.kind!=="m3u8");
+  const oSec=$("#othersSection"), oList=$("#othersList"); oList.innerHTML="";
+  oSec.hidden=others.length===0;
+  for(const it of others){
+    const r=document.createElement("div"); r.className="other-row";
+    const tag=document.createElement("span"); tag.className="kindtag "+it.kind; tag.textContent=KIND_LABEL[it.kind]||it.kind.toUpperCase();
+    const u=document.createElement("span"); u.className="u"; u.title=it.url; u.textContent=it.label+" · "+it.url;
+    const cp=document.createElement("button"); cp.type="button"; cp.className="iconbtn btn ghost xs"; cp.style.width="34px"; cp.height=34; cp.textContent="⧉"; cp.title="Copiar";
+    cp.onclick=()=>copyText(it.url);
+    const pl=document.createElement("button"); pl.type="button"; pl.className="btn ghost xs"; pl.textContent="▶";
+    pl.onclick=()=>playItem(it);
+    r.appendChild(tag); r.appendChild(u); r.appendChild(cp); r.appendChild(pl);
+    oList.appendChild(r);
+    if(it.note){ const n=document.createElement("div"); n.className="subnote"; n.style.margin="4px 2px 0"; n.textContent=it.note; oList.appendChild(n); }
+  }
+
+  $("#variantsSection").hidden=true;
+  $("#playerSection").hidden=true;
+  stopPlayers();
+  $("#resultSection").scrollIntoView({behavior:"smooth",block:"start"});
+
+  if(firstM3u8){
+    saveHistory(res, firstM3u8.url);
+    loadVariantsIntoUI(firstM3u8.url).catch(()=>{});
+  }
+}
+function downloadM3u(item, res){
+  const title=(res.title||item.label||"Transmissao").replace(/[\r\n]+/g," ").slice(0,80);
+  const content="#EXTM3U\n#EXTINF:-1 tvg-name=\""+title.replace(/"/g,"")+"\", "+title+"\n"+item.url+"\n";
+  const blob=new Blob([content],{type:"audio/x-mpegurl"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download=slugify(title)+".m3u";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  toast("Arquivo .m3u baixado ✓ Abre no VLC/IPTV");
+}
+
+/* ============ player ============ */
+function stopPlayers(){
+  if(hls){ try{ hls.destroy(); }catch(e){} hls=null; }
+  videoEl.pause(); videoEl.removeAttribute("src"); videoEl.load();
+  frameEl.removeAttribute("src");
+  $("#qualitySelect").hidden=true;
+  $("#playerErr").hidden=true;
+}
+function showPlayerError(html){
+  const e=$("#playerErr"); e.hidden=false; e.innerHTML=html;
+}
+function playItem(item){
+  currentPlay=item;
+  $("#playerSection").hidden=false;
+  stopPlayers();
+  $("#playerErr").hidden=true;
+  $("#playerHint").textContent="";
+  if(item.kind==="iframe"||item.kind==="link"){
+    videoEl.hidden=true; frameEl.hidden=false; frameEl.src=item.url;
+    $("#playerHint").textContent="Player incorporado do site original. Se ficar branco, o site bloqueou a incorporação (X-Frame-Options) — use “Abrir” no link original.";
+    $("#playerSection").scrollIntoView({behavior:"smooth",block:"start"});
+    return;
+  }
+  frameEl.hidden=true; videoEl.hidden=false;
+  if(item.kind==="mp4"){ videoEl.src=item.url; videoEl.play().catch(()=>{}); $("#playerSection").scrollIntoView({behavior:"smooth"}); return; }
+  if(item.kind!=="m3u8"){
+    showPlayerError("Este item é <b>"+esc(KIND_LABEL[item.kind]||item.kind)+"</b> e não toca como vídeo aqui dentro. Use <b>Copiar</b> e abra no aplicativo/player compatível.");
+    return;
+  }
+  const fail=(data)=>{
+    let hint="O link pode ter expirado (extraia de novo), o canal pode estar offline, ou o servidor do stream bloqueou o navegador desta página (<b>CORS</b> — comum na Kick, onde o link toca no VLC/IPTV mas não dentro da página).";
+    showPlayerError("<b>Não consegui tocar este .m3u8 aqui dentro.</b> "+hint+"<br><span style='opacity:.75;font-size:12px'>Detalhe: "+esc(String(data&&data.details||data&&data.type||"erro de rede"))+"</span>");
+  };
+  if(window.Hls && Hls.isSupported()){
+    hls=new Hls({enableWorker:true, capLevelToPlayerSize:false});
+    hls.loadSource(item.url);
+    hls.attachMedia(videoEl);
+    hls.on(Hls.Events.MANIFEST_PARSED,(ev,data)=>{
+      const sel=$("#qualitySelect"); sel.innerHTML="";
+      const auto=document.createElement("option"); auto.value=-1; auto.textContent="Qualidade: Automática"; sel.appendChild(auto);
+      (data.levels||[]).forEach((lv,i)=>{
+        const o=document.createElement("option"); o.value=i;
+        o.textContent=(lv.height?lv.height+"p":"Nível "+(i+1))+(lv.bitrate?" · "+(lv.bitrate/1000000).toFixed(1).replace(".",",")+" Mbps":"");
+        sel.appendChild(o);
+      });
+      sel.hidden=(data.levels||[]).length<2;
+      sel.onchange=()=>{ if(hls) hls.currentLevel=parseInt(sel.value,10); };
+      videoEl.play().catch(()=>{});
+    });
+    hls.on(Hls.Events.ERROR,(ev,data)=>{
+      if(!data || !data.fatal) return;
+      if(data.type===Hls.ErrorTypes.NETWORK_ERROR){ try{ hls.startLoad(); }catch(e){ fail(data); } setTimeout(()=>{ if(hls&&videoEl.readyState<2) { try{hls.destroy();}catch(e){} hls=null; fail(data);} },6000); }
+      else if(data.type===Hls.ErrorTypes.MEDIA_ERROR){ try{ hls.recoverMediaError(); }catch(e){ fail(data);} }
+      else fail(data);
+    });
+  } else if(videoEl.canPlayType("application/vnd.apple.mpegurl")){
+    videoEl.src=item.url;
+    videoEl.addEventListener("error",()=>fail({details:"erro nativo do player"}),{once:true});
+    videoEl.play().catch(()=>{});
+  } else {
+    showPlayerError("<b>Este navegador não suporta HLS.</b> Copie o link .m3u8 e abra no VLC/IPTV/player externo.");
+    return;
+  }
+  $("#playerSection").scrollIntoView({behavior:"smooth",block:"start"});
+}
+$("#fsBtn").onclick=()=>{
+  if(document.fullscreenElement) document.exitFullscreen().catch(()=>{});
+  else playerBox.requestFullscreen && playerBox.requestFullscreen().catch(()=>{});
+};
+$("#reloadPlayerBtn").onclick=()=>{ if(currentPlay) playItem(currentPlay); };
+
+/* ============ histórico ============ */
+const HIST_KEY="extratorM3u8HistoryV1";
+function loadHistory(){ try{ return JSON.parse(localStorage.getItem(HIST_KEY)||"[]"); }catch(e){ return []; } }
+function saveHistory(res, m3u8){
+  try{
+    let h=loadHistory().filter(x=>!(x.sourceUrl===res.sourceUrl&&x.m3u8===m3u8));
+    h.unshift({title:res.title, platform:res.platform, sourceUrl:res.sourceUrl, m3u8, live:res.live, ts:Date.now()});
+    h=h.slice(0,12);
+    localStorage.setItem(HIST_KEY, JSON.stringify(h));
+  }catch(e){}
+  renderHistory();
+}
+function renderHistory(){
+  const h=loadHistory();
+  $("#histSection").hidden=h.length===0;
+  const list=$("#histList"); list.innerHTML="";
+  for(const item of h){
+    const wrap=document.createElement("div"); wrap.className="hist-item"; wrap.style.cursor="pointer";
+    const t=document.createElement("span"); t.className="t";
+    const b=document.createElement("b"); b.textContent=item.title||item.sourceUrl||"";
+    const s=document.createElement("span"); s.textContent=(PF_LABEL[item.platform]||"")+" · "+item.m3u8;
+    t.appendChild(b); t.appendChild(s);
+    const cp=document.createElement("button"); cp.type="button"; cp.className="hist-del"; cp.textContent="⧉"; cp.title="Copiar m3u8 salvo";
+    cp.onclick=(ev)=>{ ev.stopPropagation(); copyText(item.m3u8,"m3u8 salvo copiado ✓"); };
+    const del=document.createElement("button"); del.type="button"; del.className="hist-del"; del.textContent="✕"; del.title="Remover";
+    del.onclick=(ev)=>{ ev.stopPropagation();
+      try{ localStorage.setItem(HIST_KEY, JSON.stringify(loadHistory().filter(x=>x!==item))); }catch(e){}
+      renderHistory();
+    };
+    wrap.appendChild(t); wrap.appendChild(cp); wrap.appendChild(del);
+    wrap.onclick=()=>{ $("#urlInput").value=item.sourceUrl||""; runExtraction(); };
+    list.appendChild(wrap);
+  }
+}
+$("#histClear").onclick=()=>{ try{ localStorage.removeItem(HIST_KEY); }catch(e){} renderHistory(); toast("Histórico limpo"); };
+
+/* ============ fluxo principal ============ */
+async function extractFromTarget(target){
+  if(target.kind==="empty") throw new Error("Cole um link primeiro.");
+  if(target.kind==="invalid") throw new Error("Link inválido — confira e tente de novo.");
+  if(target.kind==="direct"){
+    logStep("ok","Link .m3u8 direto recebido");
+    return {platform:"direto", title:hostOf(target.url)+" · stream direto", live:null, sourceUrl:target.url,
+      items:[{url:target.url, kind:"m3u8", label:"Link .m3u8 colado", note:"Playlist informada por você. Vou ler as qualidades abaixo."}]};
+  }
+  if(target.kind==="plain"||target.kind==="plain-auto"){
+    const name=target.name;
+    if(target.platform==="kick"||target.platform==="plain-auto"){
+      logStep("run","Nome de canal “"+name+"” — tentando na Kick…");
+      const r=await resolveKick(name, "https://kick.com/"+name);
+      if(r.items.some(i=>i.kind==="m3u8")||target.platform==="kick") return r;
+      logStep("run","Não era Kick ao vivo — tentando a mesma “"+name+"” na Twitch…");
+    }
+    if(target.platform==="twitch"||target.platform==="plain-auto"){
+      return resolveTwitch({channel:name, isVod:false, url:"https://www.twitch.tv/"+name});
+    }
+    if(target.platform==="youtube"){
+      return resolveYouTube({videoId:"", channelLiveUrl:"https://www.youtube.com/@"+name.replace(/^@/,"")+"/live", url:"https://www.youtube.com/@" +name.replace(/^@/,"")+"/live"});
+    }
+    return resolveKick(name, "https://kick.com/"+name);
+  }
+  // plataforma forçada pelo usuário, mas o link é de outro lugar: respeita o link
+  if(forcedPlatform==="youtube" && target.platform!=="youtube") logStep("info","O link é de "+(PF_LABEL[target.platform]||target.platform)+" — vou extrair por esse caminho, não pelo YouTube.");
+  if(forcedPlatform==="twitch" && target.platform!=="twitch" && target.kind!=="twitch") logStep("info","O link não é da Twitch — vou extrair por "+(PF_LABEL[target.platform]||target.platform)+".");
+  if(forcedPlatform==="kick" && target.platform!=="kick") logStep("info","O link não é da Kick — vou extrair por "+(PF_LABEL[target.platform]||target.platform)+".");
+  if(forcedPlatform==="site" && ["youtube","twitch","kick"].includes(target.platform)){
+    logStep("info","Você escolheu “qualquer site”, mas vou usar o método próprio de "+(PF_LABEL[target.platform])+" (mais confiável) — se falhar, tento o genérico.");
+  }
+  switch(target.kind){
+    case "youtube": {
+      const r=await resolveYouTube(target);
+      if(r.items.some(i=>i.kind==="m3u8")) return r;
+      logStep("run","YouTube não entregou .m3u8 pelo método próprio — tentando varrer a página como site genérico…");
+      const g=await resolveGeneric(target.videoId?("https://www.youtube.com/watch?v="+target.videoId):target.url);
+      if(g.items.some(i=>i.kind==="m3u8")) return g;
+      if(g.items.length) r.items=r.items.concat(g.items.filter(x=>!r.items.some(y=>y.url===x.url)));
+      return r;
+    }
+    case "twitch": return resolveTwitch(target);
+    case "twitch-clip": return resolveTwitchClip(target);
+    case "kick": {
+      const r=await resolveKick(target.slug, target.url);
+      if(r.items.length||r.live===false) return r;
+      logStep("run","API da Kick falhou — tentando ler a página do canal como site genérico…");
+      const g=await resolveGeneric(target.url);
+      return g.items.some(i=>i.kind==="m3u8")?g:r;
+    }
+    case "site": return resolveGeneric(target.url);
+    default: return resolveGeneric(target.url);
+  }
+}
+let extracting=false;
+async function runExtraction(){
+  const raw=$("#urlInput").value;
+  if(!raw.trim()){ toast("Cole um link primeiro"); $("#urlInput").focus(); return; }
+  if(extracting) return;
+  extracting=true;
+  $("#extractBtn").disabled=true;
+  resetLog();
+  setStatus("Extraindo o m3u8… pode levar alguns segundos");
+  $("#resultSection").hidden=true;
+  stopPlayers();
+  try{
+    const target=parseTarget(raw);
+    const res=await extractFromTarget(target);
+    renderResult(res);
+    if(res.items.some(i=>i.kind==="m3u8")){
+      setStatus("✓ m3u8 encontrado — copiou, baixe o .m3u ou teste no player abaixo","ok");
+      logStep("ok","Fim: .m3u8 entregue");
+    } else {
+      setStatus("Busca concluída — veja o resultado e o motivo logo abaixo","err");
+      logStep("bad","Fim: nenhum .m3u8 público entregue por este caminho");
+    }
+  }catch(e){
+    setStatus(e.message||"Algo deu errado na extração","err");
+    logStep("bad", e.message||String(e));
+  }finally{
+    extracting=false;
+    $("#extractBtn").disabled=false;
+  }
+}
+$("#extractForm").addEventListener("submit",ev=>{ ev.preventDefault(); runExtraction(); });
+
+document.querySelectorAll(".segbtn").forEach(b=>{
+  b.addEventListener("click",()=>{
+    document.querySelectorAll(".segbtn").forEach(x=>x.classList.remove("active"));
+    b.classList.add("active");
+    forcedPlatform=b.dataset.platform;
+    $("#urlInput").focus();
+  });
+});
+document.querySelectorAll("[data-example]").forEach(b=>{
+  b.addEventListener("click",()=>{
+    $("#urlInput").value=b.dataset.example;
+    // exemplo define a plataforma certa pra ele
+    const ex=b.dataset.example;
+    let pf="auto";
+    if(ex.includes("youtube.com")) pf="youtube"; else if(ex.includes("twitch.tv")) pf="twitch"; else if(ex.includes("kick.com")) pf="kick";
+    forcedPlatform=pf;
+    document.querySelectorAll(".segbtn").forEach(x=>x.classList.toggle("active", x.dataset.platform===pf));
+    runExtraction();
+  });
+});
+$("#manualBtn").addEventListener("click",async()=>{
+  const html=$("#manualHtml").value;
+  const base=normalizeInput($("#manualBase").value)||"https://example.com/";
+  if(!html.trim()){ toast("Cole o HTML primeiro"); return; }
+  if(extracting) return;
+  extracting=true; $("#manualBtn").disabled=true;
+  resetLog(); setStatus("Extraindo do HTML colado…");
+  $("#resultSection").hidden=true;
+  try{
+    logStep("run","Analisando o HTML colado (base: "+hostOf(base)+")…");
+    const items=await deepExtractGeneric(html, base);
+    const tm=html.match(/<title[^>]*>([^<]+)<\/title>/i);
+    const res={platform:"site", title:(tm?tm[1].trim().replace(/\s+/g," ").slice(0,90):"HTML colado"), live:null, sourceUrl:base,
+      items:items.map(it=>({url:it.url,kind:it.kind,label:it.label,note:it.note||""})),
+      failNote: items.some(i=>i.kind==="m3u8")?null:"Nenhum .m3u8 neste HTML. Confira se colou o código-fonte completo (não só um trecho) — o app também executa os scripts da página quando a opção “Desofuscar” está ligada."};
+    renderResult(res);
+    setStatus(res.items.some(i=>i.kind==="m3u8")?"✓ m3u8 encontrado no HTML colado":"Nenhum m3u8 neste HTML — veja os outros links abaixo", res.items.some(i=>i.kind==="m3u8")?"ok":"err");
+  }catch(e){ setStatus(e.message||"Erro ao analisar o HTML","err"); }
+  finally{ extracting=false; $("#manualBtn").disabled=false; }
+});
+
+renderHistory();
+</script>
+</body>
+</html>
