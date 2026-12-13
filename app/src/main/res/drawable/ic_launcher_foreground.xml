@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- nuvem pixelada branca -->
+    <path
+        android:fillColor="#F4F4F6"
+        android:pathData="M20,62 L88,62 L88,84 L20,84 Z" />
+    <path
+        android:fillColor="#F4F4F6"
+        android:pathData="M32,44 L60,44 L60,64 L32,64 Z" />
+    <path
+        android:fillColor="#F4F4F6"
+        android:pathData="M58,50 L80,50 L80,64 L58,64 Z" />
+    <!-- olhos -->
+    <path
+        android:fillColor="#141417"
+        android:pathData="M45,66 L50,66 L50,77 L45,77 Z" />
+    <path
+        android:fillColor="#141417"
+        android:pathData="M61,66 L66,66 L66,77 L61,77 Z" />
+</vector>
